@@ -1,6 +1,6 @@
 """Тесты задач планировщика."""
 
-from datetime import date
+from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -12,6 +12,7 @@ from app.integrations.cbr_scraper import ScrapedRate  # noqa: F401
 from app.models import EventLog, Project
 from scheduler.jobs import (
     _format_digest,
+    _format_healthcheck_text,
     job_healthcheck,
     job_process_events,
     job_scrape_cbr,
@@ -36,19 +37,24 @@ def test_format_digest_empty():
 
 def test_format_digest_groups_by_type(app):
     with app.app_context():
-        e1 = EventLog(event_type="project_created", payload={"name": "A"})
-        e2 = EventLog(event_type="project_created", payload={"name": "B"})
+        # Фиксированное время: 06:00 UTC = 09:00 МСК
+        fixed_time = datetime(2026, 1, 15, 6, 0, tzinfo=UTC)
+
+        e1 = EventLog(event_type="project_created", payload={"name": "A"}, created_at=fixed_time)
+        e2 = EventLog(event_type="project_created", payload={"name": "B"}, created_at=fixed_time)
         e3 = EventLog(
             event_type="transaction_created",
             payload={"amount": 5000, "type": "income", "currency": "RUB", "project_name": "A"},
+            created_at=fixed_time,
         )
         text = _format_digest([e1, e2, e3])
 
         assert "Новые проекты (2)" in text
-        assert "• A" in text
-        assert "• B" in text
+        # Проверяем и наличие имени, и конвертацию времени
+        assert "• 09:00 — A" in text
+        assert "• 09:00 — B" in text
         assert "Новые транзакции (1)" in text
-        assert "5 000 RUB" in text
+        assert "💰 09:00 — 5 000 RUB — A" in text
 
 
 def test_format_digest_error(app):
@@ -128,6 +134,18 @@ async def test_process_events_no_pending(app):
 
 
 # ---------- job_healthcheck ----------
+
+
+def test_healthcheck_renders_time_in_msk():
+    """
+    Регресс-тест: 06:00 UTC → 09:00 МСК.
+    """
+    fixed = datetime(2026, 1, 15, 6, 0, tzinfo=UTC)
+    text = _format_healthcheck_text(fixed)
+
+    assert "09:00" in text
+    assert "МСК" in text
+    assert "UTC" not in text
 
 
 @respx.mock
