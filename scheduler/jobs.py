@@ -17,6 +17,7 @@ from sqlalchemy.orm import joinedload
 from app import db
 from app.integrations.telegram import send_message
 from app.models import EventLog, Project, Transaction
+from app.services.sync_service import format_sync_time
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +43,8 @@ def _format_digest(events: list[EventLog]) -> str:
         parts.append("")
         parts.append(f"🆕 <b>Новые проекты ({len(items)}):</b>")
         for e in items[:MAX_ITEMS_PER_GROUP]:
-            parts.append(f"• {escape(e.payload.get('name', '—'))}")
+            ts = format_sync_time(e.created_at, fmt="%H:%M")
+            parts.append(f"• {ts} — {escape(e.payload.get('name', '—'))}")
         if len(items) > MAX_ITEMS_PER_GROUP:
             parts.append(f"• и ещё {len(items) - MAX_ITEMS_PER_GROUP}")
 
@@ -56,7 +58,8 @@ def _format_digest(events: list[EventLog]) -> str:
             amount = f"{p.get('amount', 0):,.0f}".replace(",", " ")
             currency = p.get("currency", "RUB")
             project = escape(p.get("project_name", "—"))
-            parts.append(f"{icon} {amount} {currency} — {project}")
+            ts = format_sync_time(e.created_at, fmt="%H:%M")
+            parts.append(f"{icon} {ts} — {amount} {currency} — {project}")
         if len(items) > MAX_ITEMS_PER_GROUP:
             parts.append(f"• и ещё {len(items) - MAX_ITEMS_PER_GROUP}")
 
@@ -126,11 +129,17 @@ async def job_process_events(app) -> None:
 # ============================================================
 
 
+def _format_healthcheck_text(now: datetime) -> str:
+    """
+    Форматирует текст healthcheck с временем в Europe/Moscow.
+    """
+    ts = format_sync_time(now, fmt="%Y-%m-%d %H:%M")
+    return f"💚 <b>Планировщик работает исправно</b>\n\n{ts} МСК"
+
+
 async def job_healthcheck(app) -> None:
     """Раз в 6 часов: прямое сообщение в Telegram (без очереди)."""
-    now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
-    text = f"💚 <b>Планировщик работает исправно</b>\n\n{now}"
-    await send_message(text)
+    await send_message(_format_healthcheck_text(datetime.now(UTC)))
 
 
 # ============================================================

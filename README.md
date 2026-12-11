@@ -156,7 +156,7 @@ Swagger UI: `/api/v1/docs` (за `@login_required`).
 
 ## Тестирование и CI/CD
 
-- **`pytest`** — 283 теста, покрытие 88%. Unit (формы, хелперы, сервисы, кэш, rate limit storage) + integration (роуты, API, БД).
+- **`pytest`** — 284 теста, покрытие 88%. Unit (формы, хелперы, сервисы, кэш, rate limit storage) + integration (роуты, API, БД).
 - **Pre-commit** — ruff (линтер + форматтер), mypy, gitleaks, conventional-commit.
 - **Pre-push hook** — блокирует прямой push в `main`, push с незакоммиченными изменениями и нарушение конвенции имён ветвей. Пуш тегов не блокируется.
 - **GitHub Actions** — три параллельных job'а на PR: `Tests`, `Lint & Type Check` (ruff + mypy), `Secrets scan` (gitleaks).
