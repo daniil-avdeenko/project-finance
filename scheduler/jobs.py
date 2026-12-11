@@ -43,7 +43,8 @@ def _format_digest(events: list[EventLog]) -> str:
         parts.append("")
         parts.append(f"🆕 <b>Новые проекты ({len(items)}):</b>")
         for e in items[:MAX_ITEMS_PER_GROUP]:
-            parts.append(f"• {escape(e.payload.get('name', '—'))}")
+            ts = format_sync_time(e.created_at, fmt="%H:%M")
+            parts.append(f"• {ts} — {escape(e.payload.get('name', '—'))}")
         if len(items) > MAX_ITEMS_PER_GROUP:
             parts.append(f"• и ещё {len(items) - MAX_ITEMS_PER_GROUP}")
 
@@ -57,7 +58,8 @@ def _format_digest(events: list[EventLog]) -> str:
             amount = f"{p.get('amount', 0):,.0f}".replace(",", " ")
             currency = p.get("currency", "RUB")
             project = escape(p.get("project_name", "—"))
-            parts.append(f"{icon} {amount} {currency} — {project}")
+            ts = format_sync_time(e.created_at, fmt="%H:%M")
+            parts.append(f"{icon} {ts} — {amount} {currency} — {project}")
         if len(items) > MAX_ITEMS_PER_GROUP:
             parts.append(f"• и ещё {len(items) - MAX_ITEMS_PER_GROUP}")
 
