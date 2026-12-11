@@ -17,6 +17,7 @@ from sqlalchemy.orm import joinedload
 from app import db
 from app.integrations.telegram import send_message
 from app.models import EventLog, Project, Transaction
+from app.services.sync_service import format_sync_time
 
 logger = logging.getLogger(__name__)
 
@@ -126,11 +127,17 @@ async def job_process_events(app) -> None:
 # ============================================================
 
 
+def _format_healthcheck_text(now: datetime) -> str:
+    """
+    Форматирует текст healthcheck с временем в Europe/Moscow.
+    """
+    ts = format_sync_time(now, fmt="%Y-%m-%d %H:%M")
+    return f"💚 <b>Планировщик работает исправно</b>\n\n{ts} МСК"
+
+
 async def job_healthcheck(app) -> None:
     """Раз в 6 часов: прямое сообщение в Telegram (без очереди)."""
-    now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
-    text = f"💚 <b>Планировщик работает исправно</b>\n\n{now}"
-    await send_message(text)
+    await send_message(_format_healthcheck_text(datetime.now(UTC)))
 
 
 # ============================================================
